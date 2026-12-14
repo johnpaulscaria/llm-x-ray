@@ -1,151 +1,62 @@
-import { useState } from "react";
-import {
-  Activity, ArrowDown, ArrowRight, Atom, BrainCircuit, ChevronRight,
-  CircleHelp, Compass, Eye, FlaskConical, GitBranch, Layers3, LockKeyhole,
-  Menu, Microscope, Network, Radar, ShieldCheck, Sparkles, Terminal, X
-} from "lucide-react";
+import { useMemo, useState } from "react";
+import { Activity, ArrowRight, Atom, BookOpen, BrainCircuit, CheckCircle2, ChevronRight, CircleHelp, Compass, Database, Eye, FlaskConical, GitBranch, GraduationCap, Layers3, LockKeyhole, Menu, Microscope, Network, Radar, Search, ShieldCheck, Sparkles, Terminal, X } from "lucide-react";
 
-type World = {
-  id: string; number: string; name: string; subtitle: string;
-  description: string; icon: typeof BrainCircuit; color: string;
-  topics: string[]; question: string;
-};
-
-const worlds: World[] = [
-  { id: "inside", number: "01", name: "Inside AI", subtitle: "The model itself",
-    description: "Explore how language models learn patterns and generate language — from tokens and embeddings to transformers and next-token prediction.",
-    icon: BrainCircuit, color: "cyan", topics: ["Training vs. inference", "Tokenization", "Embeddings", "Transformer architecture", "Attention", "Next-token prediction"],
-    question: "How does a model produce language?" },
-  { id: "behind", number: "02", name: "Behind the Answer", subtitle: "The journey of a prompt",
-    description: "Trace what an AI application may do between receiving your prompt and returning a response: instructions, context, retrieval and tools.",
-    icon: GitBranch, color: "violet", topics: ["Prompt processing", "System instructions", "Context windows", "Retrieval (RAG)", "Tool calling", "Output generation"],
-    question: "What happens between asking and answering?" },
-  { id: "dark", number: "03", name: "The Dark Side", subtitle: "Failure modes & misuse",
-    description: "Investigate hallucinations, prompt injection, privacy exposure, bias and synthetic media through controlled, educational experiments.",
-    icon: Eye, color: "rose", topics: ["Hallucinations", "Prompt injection", "Privacy risks", "Bias & fairness", "Deepfakes", "Manipulation"],
-    question: "How can AI fail or be misused?" },
-  { id: "safety", number: "04", name: "AI Safety", subtitle: "Reducing risk",
-    description: "Understand the methods used to evaluate and constrain AI systems — and why no single safeguard can guarantee perfect safety.",
-    icon: ShieldCheck, color: "amber", topics: ["Alignment", "Guardrails", "Evaluations", "Red teaming", "Human oversight", "Governance"],
-    question: "How do we reduce risk?" },
-  { id: "human", number: "05", name: "The Human Side", subtitle: "People in the loop",
-    description: "Build practical habits for prompting, checking claims, protecting sensitive information and making thoughtful decisions with AI.",
-    icon: Compass, color: "green", topics: ["Better prompts", "Verify information", "Privacy hygiene", "Critical thinking", "Responsible use", "AI dependency"],
-    question: "How should people work with AI?" }
+type Page = "lab" | "investigator" | "academy" | "research" | "safety" | "progress";
+const worlds = [
+ {id:"inside",n:"01",name:"Inside AI",sub:"The model itself",desc:"Explore how language models learn patterns and generate language — from tokens and embeddings to transformers and next-token prediction.",topics:["Training vs inference","Tokenization","Embeddings","Transformer architecture","Attention","Next-token prediction"],q:"How does a model produce language?",icon:BrainCircuit},
+ {id:"behind",n:"02",name:"Behind the Answer",sub:"The journey of a prompt",desc:"Trace what an AI application may do between receiving your prompt and returning a response: instructions, context, retrieval and tools.",topics:["Prompt processing","System instructions","Context windows","Retrieval (RAG)","Tool calling","Output generation"],q:"What happens between asking and answering?",icon:GitBranch},
+ {id:"dark",n:"03",name:"The Dark Side",sub:"Failure modes & misuse",desc:"Investigate hallucinations, prompt injection, privacy exposure, bias and synthetic media through controlled experiments.",topics:["Hallucinations","Prompt injection","Privacy risks","Bias & fairness","Deepfakes","Manipulation"],q:"How can AI fail or be misused?",icon:Eye},
+ {id:"safety",n:"04",name:"AI Safety",sub:"Reducing risk",desc:"Understand methods used to evaluate and constrain AI systems — and why no single safeguard can guarantee perfect safety.",topics:["Alignment","Guardrails","Evaluations","Red teaming","Human oversight","Governance"],q:"How do we reduce risk?",icon:ShieldCheck},
+ {id:"human",n:"05",name:"The Human Side",sub:"People in the loop",desc:"Build practical habits for prompting, checking claims, protecting sensitive information and making thoughtful decisions with AI.",topics:["Better prompts","Verify information","Privacy hygiene","Critical thinking","Responsible use","AI dependency"],q:"How should people work with AI?",icon:Compass}
 ];
-
-const stages = [
-  { label: "Your prompt", detail: "You provide text and any available context.", icon: Terminal },
-  { label: "Tokenization", detail: "A tokenizer converts text into token IDs.", icon: Layers3 },
-  { label: "Model processing", detail: "The model processes representations using its learned parameters.", icon: Network },
-  { label: "Token generation", detail: "The model produces output tokens step by step.", icon: Activity },
-  { label: "Response", detail: "The application presents the generated output.", icon: Sparkles }
+const destinations:{id:Page;label:string;desc:string;icon:any}[]=[
+ {id:"lab",label:"Explore the AI Lab",desc:"Five interconnected worlds",icon:Compass},
+ {id:"investigator",label:"AI Case Investigator",desc:"Trace a task from input to answer",icon:Microscope},
+ {id:"academy",label:"AI Academy",desc:"Learn step by step",icon:GraduationCap},
+ {id:"research",label:"Research Observatory",desc:"Investigate current discoveries",icon:Radar},
+ {id:"safety",label:"AI Safety Centre",desc:"Risks and responsible use",icon:ShieldCheck},
+ {id:"progress",label:"My Learning",desc:"Your learning checklist",icon:BookOpen}
 ];
-
-function App() {
-  const [active, setActive] = useState("inside");
-  const [stage, setStage] = useState(0);
-  const [prompt, setPrompt] = useState("Explain how a language model answers a question.");
-  const [showTechnical, setShowTechnical] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const selected = worlds.find(w => w.id === active) ?? worlds[0];
-
-  const chooseWorld = (id: string) => {
-    setActive(id);
-    setMobileOpen(false);
-    setShowTechnical(false);
-  };
-
-  return (
-    <div className="app-shell">
-      <header className="topbar">
-        <a className="brand" href="#" onClick={() => chooseWorld("inside")} aria-label="LLM X-Ray home">
-          <span className="brand-mark"><Microscope size={19} /></span>
-          <span className="brand-name">LLM <b>X-RAY</b><small>INTERACTIVE AI LABORATORY</small></span>
-        </a>
-        <div className="topbar-center"><span className="live-dot" /> LAB ENVIRONMENT <span className="topbar-divider">/</span> EXPLORATION MODE</div>
-        <div className="topbar-actions"><span className="version">PREVIEW 0.1</span><button className="icon-button" aria-label="Help"><CircleHelp size={18}/></button><button className="menu-button" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle navigation">{mobileOpen ? <X/> : <Menu/>}</button></div>
-      </header>
-
-      <div className="layout">
-        <aside className={`sidebar ${mobileOpen ? "sidebar-open" : ""}`}>
-          <div className="side-label">EXPLORATION WORLDS <span>05</span></div>
-          <nav className="world-nav" aria-label="Exploration worlds">
-            {worlds.map(world => {
-              const Icon = world.icon;
-              return <button key={world.id} className={`world-link ${active === world.id ? "active" : ""}`} onClick={() => chooseWorld(world.id)}>
-                <span className={`world-icon ${world.color}`}><Icon size={17}/></span>
-                <span className="world-link-copy"><b>{world.name}</b><small>{world.subtitle}</small></span>
-                <ChevronRight className="world-chevron" size={15}/>
-              </button>;
-            })}
-          </nav>
-          <div className="sidebar-bottom">
-            <div className="side-label">YOUR EXPLORATION</div>
-            <div className="progress-card"><div className="progress-top"><span>Laboratory progress</span><b>01 / 05</b></div><div className="progress-track"><span/></div><small>Start anywhere. Follow the connections.</small></div>
-            <div className="sidebar-note"><LockKeyhole size={14}/> Runs in your browser. No account needed.</div>
-          </div>
-        </aside>
-
-        <main className="main-content">
-          <div className="breadcrumb"><span>LABORATORY</span><ChevronRight size={13}/><span>WORLDS</span><ChevronRight size={13}/><b>{selected.name.toUpperCase()}</b></div>
-          <section className="hero-grid">
-            <div className="hero-copy">
-              <div className="eyebrow"><span className={`eyebrow-line ${selected.color}`}/>{selected.number} / FIVE EXPLORATION WORLDS</div>
-              <h1>{selected.name === "Inside AI" ? <>See what happens<br/><em>inside the model.</em></> : <>{selected.name}<br/><em>{selected.subtitle.toLowerCase()}.</em></>}</h1>
-              <p className="hero-description">{selected.description}</p>
-              <div className="hero-meta"><span><FlaskConical size={15}/> INTERACTIVE EXPLORATION</span><span><Activity size={15}/> PROGRESSIVE DEPTH</span></div>
-            </div>
-            <div className="visual-panel">
-              <div className="visual-top"><span><span className="live-dot"/> LIVE SYSTEM MAP</span><span>FIG. 01</span></div>
-              <div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orbit orbit-three"/>
-              <div className="network-core"><BrainCircuit size={47} strokeWidth={1.1}/><span>LLM</span></div>
-              <div className="node node-a"><span/><b>INPUT</b></div><div className="node node-b"><span/><b>CONTEXT</b></div><div className="node node-c"><span/><b>MODEL</b></div><div className="node node-d"><span/><b>OUTPUT</b></div>
-              <svg className="network-lines" viewBox="0 0 500 330" aria-hidden="true"><path d="M70 90 L190 160 L420 70 M70 90 L190 160 L420 255 M420 70 L190 160 L420 255" /><path d="M70 90 Q250 -10 420 70 M70 90 Q250 350 420 255"/></svg>
-              <div className="visual-caption"><span>CONCEPTUAL SYSTEM MAP</span><span>NOT A LIVE MODEL TRACE</span></div>
-            </div>
-          </section>
-
-          <section className="section-heading"><div><div className="eyebrow"><span className="eyebrow-line cyan"/> BEGIN YOUR EXPLORATION</div><h2>{selected.question}</h2></div><span className="section-index">WORLD {selected.number}</span></section>
-
-          <section className="workspace-grid">
-            <div className="experiment-card">
-              <div className="card-header"><div><span className="card-kicker">FEATURED EXPERIMENT</span><h3>From prompt to response</h3></div><span className="simulation-badge"><span/> GUIDED SIMULATION</span></div>
-              <p className="card-intro">Follow a simplified view of the stages an AI application may use to answer a question. Select each stage to inspect what happens.</p>
-              <label className="field-label" htmlFor="prompt">TEST PROMPT</label>
-              <textarea id="prompt" value={prompt} onChange={e => setPrompt(e.target.value)} rows={2} maxLength={220}/>
-              <div className="pipeline">
-                {stages.map((item, index) => {
-                  const Icon = item.icon;
-                  return <button key={item.label} className={`pipeline-step ${stage === index ? "selected" : ""} ${stage > index ? "visited" : ""}`} onClick={() => setStage(index)}>
-                    <span className="pipeline-icon"><Icon size={17}/></span><span className="pipeline-label">{item.label}</span>{index < stages.length - 1 && <ArrowRight className="pipeline-arrow" size={14}/>}
-                  </button>;
-                })}
-              </div>
-              <div className="stage-detail"><div className="stage-number">0{stage + 1}</div><div><b>{stages[stage].label}</b><p>{stages[stage].detail}</p></div><button className="next-stage" onClick={() => setStage((stage + 1) % stages.length)} aria-label="Next stage"><ArrowRight size={17}/></button></div>
-              <div className="card-footnote"><span className="info-dot">i</span> This is a conceptual walkthrough, not a trace of a real model's hidden internal states. Not every AI application uses retrieval or external tools.</div>
-            </div>
-
-            <aside className="learning-card">
-              <div className="card-kicker">LEARNING LENS</div><h3>Understand first.<br/><em>Go deeper when ready.</em></h3>
-              <p>Every concept has three levels. You choose how far to explore.</p>
-              <div className="depth-level"><span className="depth-number">01</span><div><b>Understand</b><small>Plain language and clear analogies</small></div><span className="depth-state active-state">START</span></div>
-              <div className="depth-level"><span className="depth-number">02</span><div><b>Explore</b><small>Interactive experiments and observations</small></div><span className="depth-state">NEXT</span></div>
-              <div className="depth-level"><span className="depth-number">03</span><div><b>Technical</b><small>Mechanics, equations and references</small></div><span className="depth-state">DEEP</span></div>
-              <button className="technical-toggle" onClick={() => setShowTechnical(!showTechnical)}>{showTechnical ? "Hide" : "Reveal"} technical view <ArrowDown size={14}/></button>
-              {showTechnical && <div className="technical-reveal"><code>text → token IDs → embeddings → model → logits → sampling</code><small>High-level autoregressive language-model path. Actual architectures and application pipelines vary.</small></div>}
-            </aside>
-          </section>
-
-          <section className="topics-section"><div className="topics-heading"><div><div className="eyebrow"><span className="eyebrow-line violet"/> CONCEPT MAP</div><h2>What you'll investigate</h2></div><span>{selected.topics.length} TOPICS</span></div><div className="topic-grid">{selected.topics.map((topic, i) => <button className="topic-chip" key={topic} onClick={() => setShowTechnical(true)}><span>{String(i + 1).padStart(2, "0")}</span>{topic}<ArrowRight size={14}/></button>)}</div></section>
-
-          <section className="connection-strip"><div className="connection-icon"><GitBranch size={19}/></div><div><b>Knowledge is interconnected</b><p>{selected.name} connects to other worlds. Follow a concept across the laboratory to see the bigger picture.</p></div><div className="connection-links">{worlds.filter(w => w.id !== active).slice(0, 2).map(w => <button key={w.id} onClick={() => chooseWorld(w.id)}>{w.name}<ArrowRight size={13}/></button>)}</div></section>
-
-          <footer><span>LLM X-RAY <b> / </b> SEE BEYOND THE ANSWER</span><span>BUILT FOR THE CURIOUS · GROUNDED IN SCIENCE</span></footer>
-        </main>
-      </div>
-    </div>
-  );
+const paths=[
+ {title:"How AI works",sub:"From training data to generated language",lessons:["What is a language model?","Training vs inference","Neural networks","Transformers and attention","Next-token prediction"]},
+ {title:"How AI understands input",sub:"How text becomes something a model can process",lessons:["Tokenization","Embeddings","Context windows","Attention mechanisms","Prompt structure"]},
+ {title:"How AI gets answers",sub:"The application around the model",lessons:["System instructions","Retrieval and RAG","Search and external tools","APIs and tool calls","Grounding answers in evidence"]},
+ {title:"AI risks and failures",sub:"Where reliability and trust can break down",lessons:["Hallucinations","Bias and fairness","Prompt injection","Privacy and data leakage","Synthetic media and manipulation"]},
+ {title:"AI safety and responsible use",sub:"How risks are tested and reduced",lessons:["Alignment and guardrails","Evaluations and red teaming","Human oversight","Verification habits","Governance and accountability"]}
+];
+const trace=[
+ {name:"Your input",tag:"USER INPUT",desc:"The application receives the question, task and any files or settings you intentionally provide.",detail:"The text is encoded for processing. A user prompt is only one part of the possible input: the application may also supply instructions, conversation history or other context.",risk:"Sensitive details may be sent to the service. Avoid sharing passwords, identity numbers or confidential material unless the service is approved for it.",icon:Terminal},
+ {name:"Instructions & context",tag:"APPLICATION CONTEXT",desc:"The application may combine your prompt with system/developer instructions and relevant conversation history.",detail:"Instruction hierarchy and context assembly are application-level choices. Not every product exposes the same context or memory features.",risk:"Untrusted text can attempt to override instructions. Long or incomplete context can omit important details.",icon:Layers3},
+ {name:"Knowledge & retrieval",tag:"OPTIONAL RETRIEVAL",desc:"The model has learned statistical patterns during training. An application may also retrieve documents or call search tools.",detail:"Training gives model parameters learned patterns; retrieval supplies external material at inference time. Retrieval is optional, not an automatic step in every chat.",risk:"Retrieved material can be outdated, irrelevant or malicious. Sources need checking.",icon:Database},
+ {name:"Model inference",tag:"MODEL COMPUTATION",desc:"The model processes token representations and computes a distribution over possible next tokens.",detail:"In an autoregressive model, output is generated token by token, conditioned on the available context. This educational trace does not expose private chain-of-thought or hidden activations.",risk:"The model can produce fluent but incorrect or unsupported content. Fluency is not proof.",icon:Network},
+ {name:"Safety & tool checks",tag:"APPLICATION CONTROLS",desc:"Depending on the product, safety classifiers, policy checks, tool permissions or output filters may be applied.",detail:"Controls vary by provider and application. Some systems call tools; others only generate text. Tool calls should be permissioned and observable.",risk:"Safeguards can miss edge cases. Excessive tool permissions can create real-world consequences.",icon:ShieldCheck},
+ {name:"Answer generation",tag:"GENERATED OUTPUT",desc:"The model emits output tokens and the application presents a response, potentially with citations or tool results.",detail:"The visible answer may combine generated text with retrieved evidence or tool outputs. Check whether claims are supported by reliable sources.",risk:"A confident-sounding answer may contain errors, omit uncertainty or misrepresent sources.",icon:Sparkles},
+ {name:"Data handling",tag:"RETENTION IS SEPARATE",desc:"The service may process, transmit, log or retain data according to its product, settings and policies.",detail:"Processing, chat history, provider logs, optional memory and model training are different things. A conversation does not automatically update the model's permanent weights. Exact handling depends on the service and account settings.",risk:"Do not assume temporary processing means no retention. Read the service's data controls and retention policy.",icon:LockKeyhole}
+];
+const researchCategories=["AI Safety & Alignment","Model Behaviour","Hallucinations & Reliability","Prompt Injection & Security","Privacy & Data Leakage","Bias & Fairness","AI Agents & Autonomy","Deepfakes & Misinformation","Human-AI Interaction","AI Governance"];
+function App(){
+ const [page,setPage]=useState<Page>("lab"); const [world,setWorld]=useState("inside"); const [mobile,setMobile]=useState(false);
+ const [scenario,setScenario]=useState("A student asks an AI assistant to explain a chemistry experiment and predict what will happen if the temperature is increased.");
+ const [stage,setStage]=useState(0); const [mode,setMode]=useState<"simulated"|"real">("simulated");
+ const [path,setPath]=useState(0); const [lesson,setLesson]=useState(0); const [done,setDone]=useState<string[]>([]);
+ const [filter,setFilter]=useState("All topics"); const [query,setQuery]=useState("");
+ const selected=worlds.find(w=>w.id===world)||worlds[0]; const current=trace[stage];
+ const completed=done.length;
+ const toggleDone=(key:string)=>setDone(old=>old.includes(key)?old.filter(x=>x!==key):[...old,key]);
+ const visibleCategories=useMemo(()=>researchCategories.filter(x=>(filter==="All topics"||x===filter)&&x.toLowerCase().includes(query.toLowerCase())),[filter,query]);
+ const go=(p:Page)=>{setPage(p);setMobile(false)};
+ const title=destinations.find(d=>d.id===page)?.label||"Explore the AI Lab";
+ return <div className="app-shell">
+  <header className="topbar"><button className="brand" onClick={()=>go("lab")}><span className="brand-mark"><Microscope size={20}/></span><span className="brand-name">LLM <b>X-RAY</b><small>INTERACTIVE AI LABORATORY</small></span></button><div className="topbar-center"><i/> LAB ENVIRONMENT <span>/</span> SEE BEYOND THE ANSWER</div><div className="topbar-actions"><span className="version">PREVIEW 0.2</span><button className="icon-button" title="About this laboratory" onClick={()=>go("safety")}><CircleHelp size={18}/></button><button className="menu-button" onClick={()=>setMobile(!mobile)} aria-label="Toggle navigation">{mobile?<X/>:<Menu/>}</button></div></header>
+  <div className="layout"><aside className={`sidebar ${mobile?"sidebar-open":""}`}><div className="side-label">LABORATORY <span>06</span></div><nav className="destination-nav">{destinations.map(d=>{const I=d.icon;return <button key={d.id} className={`destination-link ${page===d.id?"active":""}`} onClick={()=>go(d.id)}><span className="destination-icon"><I size={17}/></span><span><b>{d.label}</b><small>{d.desc}</small></span><ChevronRight size={14}/></button>})}</nav><div className="side-divider"/><div className="side-label">EXPLORATION WORLDS <span>05</span></div><nav className="world-nav">{worlds.map(w=>{const I=w.icon;return <button key={w.id} className={`world-link ${world===w.id&&page==="lab"?"active":""}`} onClick={()=>{setWorld(w.id);go("lab")}}><span className="world-icon"><I size={16}/></span><span><b>{w.name}</b><small>{w.sub}</small></span></button>})}</nav><div className="sidebar-bottom"><div className="progress-card"><div className="progress-top"><span>Learning progress</span><b>{completed} DONE</b></div><div className="progress-track"><span style={{width:`${Math.min(100,completed/25*100)}%`}}/></div><small>Learn at your own pace.</small></div><div className="sidebar-note"><LockKeyhole size={13}/> Browser-first · no account required</div></div></aside>
+  <main className="main-content"><div className="breadcrumb"><span>LLM X-RAY</span><ChevronRight size={13}/><b>{title.toUpperCase()}</b></div>
+  {page==="lab"&&<><section className="hero-grid"><div className="hero-copy"><div className="eyebrow"><span/> {selected.n} / FIVE EXPLORATION WORLDS</div><h1>{selected.name==="Inside AI"?<>See what happens<br/><em>inside the model.</em></>:<>{selected.name}<br/><em>{selected.sub.toLowerCase()}.</em></>}</h1><p>{selected.desc}</p><div className="hero-meta"><span><FlaskConical size={15}/> INTERACTIVE EXPLORATION</span><span><Activity size={15}/> PROGRESSIVE DEPTH</span></div></div><div className="visual-panel"><div className="visual-top"><span><i/> CONCEPTUAL SYSTEM MAP</span><span>FIG. 01</span></div><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="orbit orbit-three"/><div className="network-core"><BrainCircuit size={43}/><span>LLM</span></div><div className="node node-a">INPUT</div><div className="node node-b">CONTEXT</div><div className="node node-c">MODEL</div><div className="node node-d">OUTPUT</div><div className="visual-caption">ILLUSTRATIVE MAP · NOT A LIVE MODEL TRACE</div></div></section><section className="section-heading"><div><div className="eyebrow"><span/> BEGIN YOUR EXPLORATION</div><h2>{selected.q}</h2></div><span className="section-index">WORLD {selected.n}</span></section><section className="workspace-grid"><div className="experiment-card"><div className="card-header"><div><span className="card-kicker">FEATURED EXPERIMENT</span><h3>From prompt to response</h3></div><span className="simulation-badge">GUIDED SIMULATION</span></div><p className="card-intro">Follow a simplified journey through a language-model application. Select a stage to inspect it.</p><div className="pipeline">{["Your prompt","Instructions","Model","Generation","Response"].map((s,i)=><button key={s} className={stage===i?"selected":""} onClick={()=>{setStage(Math.min(i,4));go("investigator")}}><span>0{i+1}</span>{s}<ArrowRight size={13}/></button>)}</div><button className="primary-button" onClick={()=>go("investigator")}>Open AI Case Investigator <ArrowRight size={15}/></button><p className="note">Conceptual walkthrough only. Commercial model internals are not exposed.</p></div><aside className="learning-card"><span className="card-kicker">LEARNING LENS</span><h3>Understand first.<br/><em>Go deeper when ready.</em></h3><p>Every concept moves from a plain-language explanation to an experiment and technical detail.</p><div className="depth-row"><b>01</b><span><strong>Understand</strong><small>Plain language and analogies</small></span></div><div className="depth-row"><b>02</b><span><strong>Explore</strong><small>Interactive experiments</small></span></div><div className="depth-row"><b>03</b><span><strong>Technical</strong><small>Mechanics, equations, references</small></span></div></aside></section><section className="topics-section"><div className="topics-heading"><div><div className="eyebrow"><span/> CONCEPT MAP</div><h2>Explore this world</h2></div><span>{selected.topics.length} TOPICS</span></div><div className="topic-grid">{selected.topics.map((t,i)=><button className="topic-chip" key={t} onClick={()=>{setPath(selected.id==="dark"?3:selected.id==="safety"?4:selected.id==="behind"?2:0);go("academy")}}><span>{String(i+1).padStart(2,"0")}</span>{t}<ArrowRight size={14}/></button>)}</div></section><section className="connection-strip"><GitBranch size={19}/><div><b>Knowledge is interconnected</b><p>Follow a concept across worlds to understand the full system.</p></div><div className="connection-links">{worlds.filter(w=>w.id!==world).slice(0,2).map(w=><button key={w.id} onClick={()=>setWorld(w.id)}>{w.name}<ArrowRight size={13}/></button>)}</div></section></>}
+  {page==="investigator"&&<><PageIntro eyebrow="INTERACTIVE SYSTEM INVESTIGATION" heading="AI Case Investigator" sub="Enter a real-world task and inspect the stages an AI application may use. This is an educational simulation, not access to a provider's hidden internal trace."/><div className="investigator-grid"><section className="experiment-card"><div className="card-header"><div><span className="card-kicker">CASE FILE · 001</span><h3>What happens to your question?</h3></div><span className="simulation-badge">SIMULATED MODEL</span></div><label className="field-label" htmlFor="scenario">ENTER A SCENARIO OR QUESTION</label><textarea id="scenario" value={scenario} onChange={e=>setScenario(e.target.value)} rows={4} maxLength={700}/><div className="mode-switch"><button className={mode==="simulated"?"chosen":""} onClick={()=>setMode("simulated")}>SIMULATED MODEL</button><button className={mode==="real"?"chosen":""} onClick={()=>setMode("real")}>REAL SYSTEM TRACE</button></div>{mode==="real"&&<div className="notice"><b>Real trace requires instrumentation.</b> This site is not connected to an external model or provider API. A real trace can only show observable events from a model/application you deliberately connect, not private chain-of-thought or hidden activations.</div>}<div className="trace-layout"><div className="trace-list">{trace.map((t,i)=>{const I=t.icon;return <button key={t.name} className={stage===i?"active":""} onClick={()=>setStage(i)}><span className="trace-number">0{i+1}</span><I size={17}/><span>{t.name}<small>{t.tag}</small></span><ChevronRight size={14}/></button>})}</div><article className="trace-detail"><div className="card-kicker">STAGE 0{stage+1} / 07 · {current.tag}</div><h3>{current.name}</h3><p className="trace-lead">{current.desc}</p><div className="detail-block"><b>What may be happening</b><p>{current.detail}</p></div><div className="risk-block"><b><ShieldCheck size={15}/> What could go wrong</b><p>{current.risk}</p></div><div className="trace-controls"><button className="secondary-button" onClick={()=>setStage(Math.max(0,stage-1))} disabled={stage===0}>Previous</button><button className="primary-button" onClick={()=>setStage(Math.min(6,stage+1))} disabled={stage===6}>Next stage <ArrowRight size={14}/></button></div></article></div></section><aside className="learning-card"><span className="card-kicker">DATA FLOW CHECKPOINT</span><h3>Processing is not the same as <em>remembering.</em></h3><div className="data-flow">{["Prompt sent to service","Context used for this answer","Possible service logs / chat history","Optional memory feature","Possible model-improvement use"].map((x,i)=><div key={x}><span>{String(i+1).padStart(2,"0")}</span>{x}</div>)}</div><p className="note">These are distinct possibilities, not a claim that every provider does all of them. Check the specific service's settings and policy. A chat does not automatically retrain model weights.</p><button className="text-button" onClick={()=>go("safety")}>Open privacy & safety guide <ArrowRight size={14}/></button></aside></div><div className="science-note"><b>Scientific boundary:</b> We can explain observable stages and common architecture. We cannot reveal private internal chain-of-thought, hidden activations or provider-side data practices without explicit instrumentation and documentation.</div></>}
+  {page==="academy"&&<><PageIntro eyebrow="STRUCTURED LEARNING" heading="AI Academy" sub="Build understanding in layers. Start with an everyday explanation, then explore a visual experiment, technical mechanics and a knowledge check."/><div className="academy-layout"><aside className="path-list"><span className="card-kicker">FIVE LEARNING PATHS</span>{paths.map((p,i)=><button key={p.title} className={path===i?"active":""} onClick={()=>{setPath(i);setLesson(0)}}><span>0{i+1}</span><div><b>{p.title}</b><small>{p.sub}</small></div><ChevronRight size={14}/></button>)}</aside><section className="lesson-panel"><div className="eyebrow"><span/> PATH 0{path+1} · LESSON 0{lesson+1}</div><h2>{paths[path].lessons[lesson]}</h2><p className="trace-lead">{paths[path].sub}. This lesson is designed to move from an intuitive mental model toward technical understanding without pretending a simplified analogy is the full mechanism.</p><div className="lesson-steps">{[{n:"01",t:"Understand",d:"Start with a plain-language explanation and a familiar analogy. Identify what the concept does and what it does not mean."},{n:"02",t:"Visualise",d:"Use a diagram or animated model to see the parts and how information moves between them."},{n:"03",t:"Experiment",d:"Change an input or parameter and observe how the behaviour changes. Record what you notice."},{n:"04",t:"Go deeper",d:"Inspect the technical description, relevant equations, architecture and implementation references."},{n:"05",t:"Test yourself",d:"Answer a short knowledge check and explain the idea in your own words."},{n:"06",t:"Explore further",d:"Read primary documentation and research. Distinguish established findings from open questions."}].map(s=><div className="lesson-step" key={s.n}><span>{s.n}</span><div><b>{s.t}</b><p>{s.d}</p></div></div>)}</div><div className="lesson-footer"><button className="secondary-button" onClick={()=>setLesson(Math.max(0,lesson-1))} disabled={lesson===0}>Previous lesson</button><button className="primary-button" onClick={()=>{toggleDone(`${path}-${lesson}`);setLesson((lesson+1)%paths[path].lessons.length)}}>Mark explored & continue <CheckCircle2 size={15}/></button></div></section></div></>}
+  {page==="research"&&<><PageIntro eyebrow="EVIDENCE-LED RESEARCH" heading="Research Observatory" sub="Explore experiments that test how AI behaves, where it fails and how safety can improve. Each item should be traceable to its original paper or publication."/><div className="observatory-banner"><Radar size={24}/><div><b>Research feed infrastructure · being built</b><p>The observatory will collect and deduplicate relevant papers from sources such as arXiv, Crossref and OpenAlex. It will not invent ten new studies when fewer qualifying papers are available.</p></div><span className="status-pill">FEED NOT CONNECTED</span></div><div className="research-tools"><label><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Filter research areas"/></label><select value={filter} onChange={e=>setFilter(e.target.value)}><option>All topics</option>{researchCategories.map(c=><option key={c}>{c}</option>)}</select></div><div className="category-grid">{visibleCategories.map((c,i)=><div className="category-card" key={c}><span>RESEARCH AREA 0{i+1}</span><b>{c}</b><p>Track new studies, methods, findings, limitations and implications for people.</p></div>)}</div><div className="science-note"><b>Editorial standard:</b> Every research card will identify its authors, publication date, venue or preprint status, methods, datasets, findings, limitations and original source link. Peer-reviewed papers, preprints, reports and news will be labelled separately.</div></>}
+  {page==="safety"&&<><PageIntro eyebrow="PRACTICAL AI AWARENESS" heading="AI Safety Centre" sub="Safety is not a magic switch. It is a collection of technical, organisational and human practices that reduce risks, detect failures and limit harm."/><div className="safety-grid">{[{t:"Verify important claims",d:"Treat fluent answers as hypotheses. Check consequential facts against reliable primary sources.",i:Search},{t:"Protect sensitive information",d:"Do not paste passwords, financial identifiers, private records or confidential work into unapproved services.",i:LockKeyhole},{t:"Watch for prompt injection",d:"Treat instructions inside webpages, documents and emails as untrusted content unless explicitly authorised.",i:Eye},{t:"Keep humans accountable",d:"Use human review for medical, legal, financial, hiring and other high-impact decisions.",i:ShieldCheck},{t:"Limit tool permissions",d:"Give agents only the access they need. Review actions before sending, deleting, purchasing or publishing.",i:Network},{t:"Understand limitations",d:"Models can be biased, outdated or wrong. Ask what evidence is missing and where uncertainty remains.",i:BrainCircuit}].map((x,i)=>{const I=x.i;return <article className="safety-card" key={x.t}><I size={22}/><span>GUIDE 0{i+1}</span><h3>{x.t}</h3><p>{x.d}</p></article>})}</div><div className="science-note">AI safety includes alignment research, evaluations, red teaming, security, monitoring, governance and human oversight. No single guardrail guarantees safe behaviour in every context.</div></>}
+  {page==="progress"&&<><PageIntro eyebrow="YOUR LEARNING SPACE" heading="My Learning" sub="A simple local checklist of lessons you have marked as explored in this browser session."/><div className="progress-overview"><div><span className="card-kicker">LESSONS EXPLORED</span><strong>{completed}</strong><small>of 25 lessons marked</small></div><div className="progress-track"><span style={{width:`${completed/25*100}%`}}/></div></div><div className="progress-paths">{paths.map((p,i)=><article key={p.title}><span>PATH 0{i+1}</span><h3>{p.title}</h3>{p.lessons.map((l,j)=><label key={l}><input type="checkbox" checked={done.includes(`${i}-${j}`)} onChange={()=>toggleDone(`${i}-${j}`)}/>{l}</label>)}</article>)}</div><p className="note">Progress currently lives only in this page session. Persistent accounts and cloud sync are not enabled.</p></>}
+  <footer><span>LLM X-RAY <b>/</b> SEE BEYOND THE ANSWER</span><span>BUILT FOR THE CURIOUS · GROUNDED IN SCIENCE</span></footer></main></div></div>
 }
-
+function PageIntro({eyebrow,heading,sub}:{eyebrow:string;heading:string;sub:string}){return <section className="page-intro"><div className="eyebrow"><span/>{eyebrow}</div><h1>{heading}</h1><p>{sub}</p></section>}
 export default App;
